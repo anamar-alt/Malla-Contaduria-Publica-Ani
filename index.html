@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Malla Curricular - Contaduría Pública (UBA)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #fefefe;
+      margin: 0;
+      padding: 1rem;
+    }
+    h1 {
+      text-align: center;
+      color: #444;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 10px;
+      margin-top: 2rem;
+    }
+    .semestre {
+      background-color: #f3f3f3;
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    .semestre h3 {
+      text-align: center;
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+    .materia {
+      margin-bottom: 8px;
+      padding: 5px;
+      border-radius: 6px;
+      color: #333;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .materia:hover {
+      opacity: 0.85;
+    }
+    .materia.aprobada {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .materia.bloqueada {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    .materia[title] {
+      border-bottom: 1px dashed #999;
+    }
+    .tooltip {
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>Malla Curricular - Contaduría Pública (UBA)</h1>
+  <div class="grid" id="malla"></div>
+
+  <script>
+    const materias = [
+      // [nombre, créditos, semestre, requisitos]
+      ['Matemáticas Básicas', 3, 1],
+      ['Derecho comercial y Societario', 3, 1],
+      ['Introducción a la Informática', 3, 1],
+      ['Introducción a la formación profesional', 2, 1],
+      ['Habilidades Comunicativas', 2, 1],
+
+      ['Cálculo Diferencial', 3, 2, ['Matemáticas Básicas']],
+      ['Derecho Laboral', 3, 2],
+      ['Fundamentos de Administración', 3, 2],
+      ['Fundamentos de Contabilidad', 3, 2],
+      ['Matemáticas Financieras', 3, 2, ['Matemáticas Básicas']],
+
+      ['Cálculo Integral', 3, 3, ['Cálculo Diferencial']],
+      ['Microeconomía', 3, 3],
+      ['Fundamentos de Costos', 3, 3, ['Fundamentos de Contabilidad']],
+      ['Contabilidad de los Recursos', 3, 3],
+      ['Electiva I', 2, 3],
+      ['Fundamentación Ambiental', 2, 3],
+
+      ['Estadística General', 3, 4],
+      ['Macroeconomía', 3, 4],
+      ['Sistemas de Costeo Tradicional', 3, 4, ['Fundamentos de Costos']],
+      ['Contabilidad de las Fuentes de Financiación', 3, 4],
+      ['Inglés I', 0, 4],
+
+      ['Costos Modernos', 3, 5, ['Sistemas de Costeo Tradicional']],
+      ['Estados Financieros', 3, 5],
+      ['Inglés II', 2, 5, ['Inglés I']],
+
+      ['Contabilidad de Gestión', 3, 6],
+      ['Presupuesto', 3, 6],
+      ['Teoría e Investigación Contable', 2, 6],
+      ['Sistemas de información contable', 2, 6],
+      ['Electiva II', 2, 6],
+      ['Inglés III', 2, 6, ['Inglés II']],
+
+      ['Investigación de Operaciones', 3, 7],
+      ['Métodos Cuantitativos aplicados a la Contabilidad I', 3, 7],
+      ['Contabilidad Gubernamental', 3, 7],
+      ['Herramientas informáticas para la gestión', 3, 7],
+      ['Inglés IV', 2, 7, ['Inglés III']],
+
+      ['Optativa I', 2, 8],
+      ['Instrumentos Financieros', 3, 8],
+      ['Métodos Cuantitativos aplicados a Contabilidad II', 3, 8],
+      ['Impuestos directos', 3, 8],
+      ['Teoría general del Control', 3, 8],
+      ['Seminario de Investigación', 0, 8],
+
+      ['Optativa II', 2, 9],
+      ['Contabilidad Social y Ambiental', 2, 9],
+      ['Análisis de decisiones', 3, 9],
+      ['Impuestos indirectos y retenciones', 3, 9],
+      ['Auditoría y análisis de datos', 3, 9],
+      ['Trabajo de Grado', 4, 9],
+
+      ['Optativa III', 2, 10],
+      ['Ética del contador', 2, 10],
+      ['Gerencia Estratégica', 3, 10],
+      ['Procedimiento y planeación tributaria', 3, 10],
+      ['Revisoria Fiscal', 3, 10],
+      ['Electiva III', 2, 10],
+      ['Ciencia, Tecnología y Sociedad', 2, 10],
+    ];
+
+    const coloresPasteles = [
+      '#a8dadc', '#fcbf49', '#f28482', '#b5ead7', '#f7ede2',
+      '#d3c4f3', '#e4c1f9', '#caffbf', '#ffd6a5', '#9bf6ff',
+      '#ffadad', '#fdffb6', '#a0c4ff', '#bdb2ff'
+    ];
+
+    const colorMap = {};
+    let colorIndex = 0;
+
+    const grid = document.getElementById('malla');
+    const materiasPorSemestre = {};
+
+    materias.forEach(([nombre, creditos, semestre]) => {
+      if (!materiasPorSemestre[semestre]) materiasPorSemestre[semestre] = [];
+      materiasPorSemestre[semestre].push(nombre);
+    });
+
+    for (let semestre = 1; semestre <= 10; semestre++) {
+      const col = document.createElement('div');
+      col.className = 'semestre';
+      col.innerHTML = `<h3>Semestre ${semestre}</h3>`;
+      materias.filter(m => m[2] === semestre).forEach(m => {
+        const [nombre, creditos, , requisitos] = m;
+        const div = document.createElement('div');
+        div.className = 'materia';
+        div.textContent = `${nombre} (${creditos})`;
+        div.dataset.nombre = nombre;
+
+        if (!colorMap[nombre]) {
+          colorMap[nombre] = coloresPasteles[colorIndex++ % coloresPasteles.length];
+        }
+        div.style.backgroundColor = colorMap[nombre];
+
+        const aprobadas = JSON.parse(localStorage.getItem('aprobadas') || '[]');
+        if (aprobadas.includes(nombre)) {
+          div.classList.add('aprobada');
+        }
+
+        div.addEventListener('click', () => {
+          const pendientes = (requisitos || []).filter(req => !aprobadas.includes(req));
+          if (pendientes.length && !div.classList.contains('aprobada')) {
+            alert(`Para aprobar "${nombre}" necesitas aprobar: ${pendientes.join(', ')}`);
+            return;
+          }
+
+          div.classList.toggle('aprobada');
+          const actualizadas = Array.from(document.querySelectorAll('.materia.aprobada'))
+            .map(el => el.dataset.nombre);
+          localStorage.setItem('aprobadas', JSON.stringify(actualizadas));
+          revisarSemestre(semestre);
+          revisarFinalCarrera();
+        });
+
+        const pendientes = (requisitos || []).filter(req => !JSON.parse(localStorage.getItem('aprobadas') || '[]').includes(req));
+        if (pendientes.length && !JSON.parse(localStorage.getItem('aprobadas') || '[]').includes(nombre)) {
+          div.classList.add('bloqueada');
+          div.title = `Requiere: ${pendientes.join(', ')}`;
+        }
+
+        col.appendChild(div);
+      });
+      grid.appendChild(col);
+    }
+
+    function revisarSemestre(semestre) {
+      const nombres = materiasPorSemestre[semestre];
+      const aprobadas = JSON.parse(localStorage.getItem('aprobadas') || '[]');
+      const todasAprobadas = nombres.every(nombre => aprobadas.includes(nombre));
+      if (todasAprobadas) {
+        alert(`¡Felicidades Ani! Completaste el semestre ${semestre} 🎉`);
+      }
+    }
+
+    function revisarFinalCarrera() {
+      const aprobadas = JSON.parse(localStorage.getItem('aprobadas') || '[]');
+      const total = materias.length;
+      if (aprobadas.length === total) {
+        alert('🎓 FELICITACIONES ANI, LOGRASTE FINALIZAR LA CARRERA 🎓');
+      }
+    }
+  </script>
+</body>
+</html>
